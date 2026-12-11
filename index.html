@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ValidaLOG — Gestão de Validade e Lotes</title>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <header class="no-print-bg">
+    <div class="wrap header-row">
+      <div>
+        <h1>ValidaLOG — Gestão de Validade e Lotes</h1>
+        <small class="sub">Monitoramento preventivo de vida útil, alerta crítico (&le; 30%) e carta de troca</small>
+      </div>
+      <div class="header-actions no-print">
+        <button type="button" class="btn btn-soft-light" id="btnDemo">Carregar dados demo</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="print-header">
+      <h2>Relatório de Controle de Validade</h2>
+      <small id="printInfo"></small>
+    </div>
+
+    <section id="painel" class="grid grid-stats" aria-label="Indicadores de validade"></section>
+
+    <section class="panel no-print">
+      <div class="section-head">
+        <h2 class="section-title" id="formTitle">Novo item</h2>
+        <button type="button" class="btn btn-light hidden" id="btnCancelarEdicao">Cancelar edição</button>
+      </div>
+
+      <form id="itemForm" novalidate>
+        <input type="hidden" id="editingId" value="" />
+        <div class="grid grid-form">
+          <div>
+            <label for="nf">Nota Fiscal (opcional)</label>
+            <input id="nf" type="text" maxlength="60" placeholder="Ex.: NF-12345" />
+          </div>
+
+          <div class="span-2">
+            <label for="produto">Nome do produto *</label>
+            <input id="produto" type="text" maxlength="140" placeholder="Digite o nome do produto" required />
+          </div>
+
+          <div>
+            <label for="lote">Lote (opcional)</label>
+            <input id="lote" type="text" maxlength="60" placeholder="Ex.: LT-2026A" />
+          </div>
+
+          <div>
+            <label for="quantidade">Quantidade (opcional)</label>
+            <input id="quantidade" type="number" min="0" step="1" placeholder="Ex.: 24" />
+          </div>
+
+          <div>
+            <label for="fabricacao">Fabricação *</label>
+            <input id="fabricacao" type="date" required />
+          </div>
+
+          <div>
+            <label for="validade">Validade *</label>
+            <input id="validade" type="date" required />
+          </div>
+
+          <div class="span-2">
+            <label for="observacao">Observação</label>
+            <textarea id="observacao" maxlength="500" placeholder="Opcional"></textarea>
+          </div>
+        </div>
+
+        <div id="formFeedback" class="feedback hidden" role="status"></div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" id="btnSalvar">Salvar item</button>
+          <span class="legend">
+            <strong>Obrigatórios:</strong> Produto, Fabricação e Validade. Lotes abaixo de <strong>30% de vida útil restante</strong> entram em estado crítico.
+          </span>
+        </div>
+      </form>
+    </section>
+
+    <div class="toolbar no-print">
+      <div class="toolbar-left">
+        <input
+          id="busca"
+          type="text"
+          placeholder="Pesquisar por produto, lote, NF ou observação..."
+        />
+        <select id="filtroStatus" aria-label="Filtrar por status">
+          <option value="TODOS">Todos os status</option>
+          <option value="EM_DIA">Somente Em dia</option>
+          <option value="CRITICO">Somente Crítico (&le; 30%)</option>
+          <option value="VENCIDO">Somente Vencido</option>
+        </select>
+        <label class="toggle-inline">
+          <input id="mostrarInativos" type="checkbox" />
+          <span>Mostrar inativos</span>
+        </label>
+      </div>
+
+      <div class="toolbar-right">
+        <button type="button" class="btn btn-light" id="btnImprimir">Imprimir relatório</button>
+        <button type="button" class="btn btn-light" id="btnExportarCsv">Exportar CSV</button>
+        <button type="button" class="btn btn-light" id="btnExportarJson">Exportar JSON</button>
+        <button type="button" class="btn btn-light" id="btnImportarJson">Importar JSON</button>
+        <input id="importFile" type="file" accept=".json" hidden />
+      </div>
+    </div>
+
+    <section class="kanban" id="kanban">
+      <div class="col" data-col="EM_DIA">
+        <h3 class="col-title ok">Em dia</h3>
+        <div id="colEmDia" class="items"></div>
+      </div>
+
+      <div class="col" data-col="CRITICO">
+        <h3 class="col-title critico">Crítico (&le; 30% restante)</h3>
+        <div id="colCritico" class="items"></div>
+      </div>
+
+      <div class="col" data-col="VENCIDO">
+        <h3 class="col-title vencido">Vencido</h3>
+        <div id="colVencido" class="items"></div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="exchangeDialog" class="dialog">
+    <div class="dialog-head no-print">
+      <div>
+        <small class="eyebrow">DOCUMENTO OPERACIONAL</small>
+        <h2>Carta de Troca / Devolução Preventiva</h2>
+      </div>
+      <button type="button" class="btn btn-light" id="btnFecharCarta">Fechar</button>
+    </div>
+
+    <div class="dialog-body">
+      <div class="grid grid-form no-print" style="margin-bottom: 12px;">
+        <div>
+          <label for="cartaFornecedor">Fornecedor destinatário</label>
+          <input id="cartaFornecedor" type="text" placeholder="Ex.: Distribuidora Exemplo Ltda" />
+        </div>
+        <div>
+          <label for="cartaResponsavel">Responsável / Setor</label>
+          <input id="cartaResponsavel" type="text" placeholder="Ex.: Controle de Estoque / Logística" />
+        </div>
+      </div>
+
+      <pre id="cartaTexto" class="letter-preview"></pre>
+    </div>
+
+    <div class="dialog-actions no-print">
+      <button type="button" class="btn btn-light" id="btnCopiarCarta">Copiar texto</button>
+      <button type="button" class="btn btn-primary" id="btnImprimirCarta">Imprimir carta</button>
+    </div>
+  </dialog>
+
+  <script src="./js/app.js"></script>
+</body>
+</html>
